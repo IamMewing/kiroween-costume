@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seed HAUNTED Tasks - Wake Dev Tool</title>
+  <style>
+    body {
+      font-family: 'IBM Plex Mono', monospace;
+      background: #07070A;
+      color: #D8D2C6;
+      padding: 2rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    h1 { color: #C9A86A; }
+    button {
+      background: transparent;
+      border: 1px solid #C9A86A;
+      color: #C9A86A;
+      padding: 1rem 2rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 1rem;
+      cursor: pointer;
+      margin: 1rem 0;
+      text-transform: uppercase;
+    }
+    button:hover {
+      background: #C9A86A;
+      color: #07070A;
+    }
+    pre {
+      background: #040405;
+      padding: 1rem;
+      overflow-x: auto;
+      border: 1px solid #C9A86A;
+    }
+    .success {
+      color: #C9A86A;
+      font-weight: bold;
+    }
+    .info {
+      opacity: 0.7;
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>Wake - Seed HAUNTED Tasks</h1>
+  
+  <div class="info">
+    <p>This will seed 11 tasks with backdated timestamps to achieve HAUNTED mood (unrest 100).</p>
+    <p><strong>Task Distribution:</strong></p>
+    <ul>
+      <li>2 fresh tasks (1-3 days old) = 10 unrest</li>
+      <li>2 lingering tasks (10-15 days old) = 24 unrest</li>
+      <li>3 old tasks (25-40 days old) = 66 unrest</li>
+      <li>4 abandoned tasks (50-120 days old) = 140 unrest</li>
+      <li><strong>Total: 240 (clamped to 100) = HAUNTED mood guaranteed</strong></li>
+    </ul>
+  </div>
+
+  <button onclick="seedHauntedTasks()">Seed HAUNTED Tasks</button>
+  <button onclick="clearTasks()">Clear All Tasks</button>
+  <button onclick="window.location.href='/'">Go to Wake App</button>
+
+  <div id="output"></div>
+
+  <script>
+    const ONE_DAY_MS = 1000 * 60 * 60 * 24;
+
+    function createBackdatedTask(title, daysAgo) {
+      const now = Date.now();
+      const createdAt = now - (daysAgo * ONE_DAY_MS);
+      
+      return {
+        id: `dev-${createdAt}-${Math.random().toString(36).substr(2, 9)}`,
+        title,
+        createdAt,
+        status: 'active',
+        lastTouchedAt: createdAt,
+      };
+    }
+
+    function seedHauntedTasks() {
+      const tasks = [
+        // Fresh: 2 × 5 = 10
+        createBackdatedTask('Respond to client inquiry', 1),
+        createBackdatedTask('Update roadmap presentation', 3),
+        
+        // Lingering: 2 × 12 = 24
+        createBackdatedTask('Deploy hotfix to staging', 10),
+        createBackdatedTask('Configure monitoring alerts', 15),
+        
+        // Old: 3 × 22 = 66
+        createBackdatedTask('Complete security audit', 25),
+        createBackdatedTask('Migrate to new infrastructure', 32),
+        createBackdatedTask('Implement accessibility improvements', 40),
+        
+        // Abandoned: 4 × 35 = 140 (clamped to 100)
+        createBackdatedTask('Resolve critical architectural issues', 50),
+        createBackdatedTask('Complete documentation overhaul', 65),
+        createBackdatedTask('Address years-old technical debt', 90),
+        createBackdatedTask('Finish abandoned refactor project', 120),
+      ];
+
+      localStorage.setItem('wake_tasks', JSON.stringify(tasks));
+      
+      const output = document.getElementById('output');
+      output.innerHTML = `
+        <p class="success">✓ Successfully seeded ${tasks.length} HAUNTED mood tasks!</p>
+        <p>Expected unrest: 240 (clamped to 100)</p>
+        <p>Expected mood: HAUNTED</p>
+        <pre>${JSON.stringify(tasks, null, 2)}</pre>
+        <p><strong>Click "Go to Wake App" to see the result.</strong></p>
+      `;
+    }
+
+    function clearTasks() {
+      localStorage.removeItem('wake_tasks');
+      localStorage.removeItem('wake_archive');
+      
+      const output = document.getElementById('output');
+      output.innerHTML = '<p class="success">✓ All tasks cleared!</p>';
+    }
+  </script>
+</body>
+</html>
