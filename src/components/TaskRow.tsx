@@ -5,6 +5,8 @@ import { calculateTier } from '../utils/calculations';
 import { getStateLabel } from '../utils/stateLabels';
 import { useAppContext } from '../context/AppContext';
 import { applyGlyphBlockout } from '../utils/textEffects';
+import { isGraveState } from '../utils/graveState';
+import LostSoulGhost from './LostSoulGhost';
 
 interface TaskRowProps {
   task: Task;
@@ -16,6 +18,7 @@ function TaskRow({ task, rowIndex, mood }: TaskRowProps) {
   const { actions } = useAppContext();
   const tier = calculateTier(task);
   const stateLabel = tier ? getStateLabel(tier, mood) : '';
+  const inGraveState = isGraveState(task);
 
   // Calculate letter-spacing degradation
   const baseSpacing = 0;
@@ -27,7 +30,9 @@ function TaskRow({ task, rowIndex, mood }: TaskRowProps) {
 
   return (
     <div className="task-row">
+      {inGraveState && <LostSoulGhost taskId={task.id} />}
       <div className="task-content" style={{ letterSpacing: `${letterSpacing}em` }}>
+        {inGraveState && <span className="tombstone-marker" title="Abandoned task">🪦</span>}
         <span className="task-title">{displayTitle}</span>
         <span className="task-state">{stateLabel}</span>
       </div>

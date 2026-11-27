@@ -2,6 +2,10 @@
 
 This document breaks down the Wake implementation into discrete, ordered tasks. Each task can be executed and verified independently. Tasks are sequenced so foundational pieces come first.
 
+**Status:** Tasks 1.1 through 5.6 have been completed. Tasks 6.1 through 10.4 represent the original specification (Requirements 1-27).
+
+**Extended Mechanics:** Phase 11 onwards covers supernatural escalation (Requirements 28-40) added 2026-11-18. No tasks from Phases 1-10 are superseded—extended mechanics layer on top of existing implementation.
+
 ---
 
 ## Phase 1: Project Scaffold
@@ -1297,29 +1301,878 @@ console.assert(result1 === result2);  // Deterministic
 
 ---
 
-## Task Summary
+## Phase 11: Grave State and Lost Soul Ghosts
 
-**Total Tasks:** 54
+### Task 11.1: Implement Grave State Detection
+
+**Requirements:** Req 28 (Grave State Visual Marker)  
+**Design Reference:** Extended Mechanics - Grave State
+
+**Description:**
+- Create `src/utils/graveState.ts`
+- Implement `isGraveState(task: Task): boolean` function
+- Returns true when task tier === 'abandoned'
+- Reuses existing `calculateTier()` function
+
+**Acceptance Criteria:**
+- Function correctly identifies abandoned tasks (46+ days)
+- Returns false for all other tiers
+- Pure function with no side effects
+
+**Verification:**
+```typescript
+const oldTask = createBackdatedTask('Old task', 50);
+console.assert(isGraveState(oldTask) === true);
+
+const freshTask = createBackdatedTask('Fresh task', 3);
+console.assert(isGraveState(freshTask) === false);
+```
+
+---
+
+### Task 11.2: Add Tombstone Marker to TaskRow
+
+**Requirements:** Req 28 (Grave State Visual Marker)  
+**Design Reference:** Extended Mechanics - Grave State
+
+**Description:**
+- Update `TaskRow.tsx` to check `isGraveState(task)`
+- Render tombstone icon/marker when true
+- Position inline with task row (left of title or as row decoration)
+- Use simple SVG or Unicode character (e.g., ⚰️, 🪦, or custom SVG)
+
+**Acceptance Criteria:**
+- Tombstone appears only on abandoned tasks
+- Marker is visually distinct but restrained
+- Does not break task row layout
+- Responsive on mobile
+
+**Verification:**
+- Seed abandoned tasks using dev tools
+- Verify tombstone markers appear
+- Verify markers disappear when task completed/laid to rest
+
+---
+
+### Task 11.3: Create LostSoulGhost Component
+
+**Requirements:** Req 32 (Lost Soul Ghosts)  
+**Design Reference:** Extended Mechanics - Lost Soul Ghosts
+
+**Description:**
+- Create `src/components/LostSoulGhost.tsx`
+- Render plain rounded white sprite with two dot eyes
+- Apply soft glow (box-shadow or CSS filter)
+- Size: ~40px
+- Melancholic appearance (not menacing)
+
+**Acceptance Criteria:**
+- Component renders without performance issues
+- Visual matches design specification
+- Glow effect visible
+- Eyes are simple dots, not detailed
+
+**Verification:**
+- Render component in isolation
+- Verify visual appearance
+- Check performance (should be lightweight)
+
+---
+
+### Task 11.4: Implement Lost Soul Orbital Motion
+
+**Requirements:** Req 32 (Lost Soul Ghosts)  
+**Design Reference:** Extended Mechanics - Lost Soul Ghosts
+
+**Description:**
+- Add orbital motion logic to `LostSoulGhost.tsx`
+- Slow, loose oval orbit around anchor point (tombstone)
+- 4-8 second loop duration (randomized per instance)
+- Gentle sine-wave vertical bob (5-10px amplitude)
+- Use CSS transforms or requestAnimationFrame
+
+**Acceptance Criteria:**
+- Orbit is smooth and continuous
+- Motion is non-reactive (doesn't respond to user input)
+- Bob effect layers on top of orbit
+- Performance: handles multiple instances (5-10+) smoothly
+
+**Verification:**
+- Seed multiple graveState tasks
+- Verify each ghost orbits independently
+- Check frame rate (should maintain 60fps)
+- Verify no layout thrashing
+
+---
+
+### Task 11.5: Spawn Lost Soul per Grave State Task
+
+**Requirements:** Req 32 (Lost Soul Ghosts)  
+**Design Reference:** Extended Mechanics - Lost Soul Ghosts
+
+**Description:**
+- Update `TaskRow.tsx` to spawn `LostSoulGhost` when `isGraveState(task)` is true
+- Position relative to parent task row
+- Pass unique key (task.id) to prevent React warnings
+- Remove ghost when task exits graveState
+
+**Acceptance Criteria:**
+- One ghost per graveState task
+- Ghosts appear/disappear correctly with task state changes
+- No duplicate ghosts for same task
+- Cleanup on unmount
+
+**Verification:**
+- Complete a graveState task, verify ghost disappears
+- Lay a graveState task to rest, verify ghost disappears
+- Create new graveState task, verify ghost appears
+
+---
+
+## Phase 12: Ambient Ghosts and Poltergeist Effects
+
+### Task 12.1: Create AmbientGhost Component
+
+**Requirements:** Req 30 (Ambient Ghosts)  
+**Design Reference:** Extended Mechanics - Ambient Ghosts
+
+**Description:**
+- Create `src/components/AmbientGhost.tsx`
+- Translucent white/gray sprite (larger than Lost Soul, ~60x80px)
+- Wispy, abstract shape (no detailed features)
+- Soft glow or blur
+- Visually distinct from Lost Soul ghosts
+
+**Acceptance Criteria:**
+- Component renders translucent sprite
+- Visual is abstract/wispy, not detailed
+- Size is appropriate for screen drift
+- Distinct from Lost Soul design
+
+**Verification:**
+- Render component in isolation
+- Compare visually to Lost Soul ghost
+- Verify translucency and glow
+
+---
+
+### Task 12.2: Implement Ambient Ghost Drift Animation
+
+**Requirements:** Req 30 (Ambient Ghosts)  
+**Design Reference:** Extended Mechanics - Ambient Ghosts
+
+**Description:**
+- Add CSS animation for left-to-right drift
+- Duration: 20-30 seconds
+- Start off-screen left, end off-screen right
+- Linear timing (constant speed)
+- Use CSS transforms for performance
+
+**Acceptance Criteria:**
+- Ghost drifts smoothly across full viewport width
+- Animation is continuous (no stuttering)
+- Uses hardware-accelerated transforms
+- Removes self after animation completes
+
+**Verification:**
+- Render ambient ghost
+- Verify smooth drift across screen
+- Check performance (should not impact frame rate)
+
+---
+
+### Task 12.3: Spawn Ambient Ghosts on UNEASY Mood
+
+**Requirements:** Req 30 (Ambient Ghosts)  
+**Design Reference:** Extended Mechanics - Ambient Ghosts
+
+**Description:**
+- Update AppContext or create `AmbientGhostManager` component
+- When mood enters UNEASY, spawn 2-4 ambient ghosts
+- Stagger vertical positions (random within viewport height)
+- Stagger start times (delays of 0s, 2s, 4s, 6s)
+- When mood exits UNEASY, fade out and remove ghosts
+
+**Acceptance Criteria:**
+- Ghosts appear when mood becomes UNEASY
+- 2-4 ghosts spawn (randomized count)
+- Vertical positions are staggered
+- Start times are staggered (not all at once)
+- Ghosts fade out when mood changes away from UNEASY
+
+**Verification:**
+- Seed tasks to reach UNEASY mood
+- Verify 2-4 ghosts appear
+- Verify staggered positions and timings
+- Complete tasks to exit UNEASY, verify ghosts fade
+
+---
+
+### Task 12.4: Add Companion Speech for Ambient Ghosts
+
+**Requirements:** Req 31 (Companion Speech - Ambient Ghosts)  
+**Design Reference:** Extended Mechanics - Companion Speech
+
+**Description:**
+- Update Companion speech system (or create if not yet implemented)
+- When ambient ghosts become visible (mood enters UNEASY), trigger line: "Look at the window."
+- Speak line only once per UNEASY mood entry
+- Use established clinical voice
+
+**Acceptance Criteria:**
+- Line triggers when mood enters UNEASY
+- Line appears only once (not repeated if ghosts continue)
+- Voice/styling matches existing Companion lines
+- Line fades out after 2-3 seconds
+
+**Verification:**
+- Seed UNEASY mood
+- Verify "Look at the window." appears
+- Exit and re-enter UNEASY, verify line triggers again
+- Verify line doesn't repeat if staying in UNEASY
+
+---
+
+### Task 12.5: Implement Poltergeist Bulb Flicker
+
+**Requirements:** Req 29 (Poltergeist Bulb Behavior)  
+**Design Reference:** Extended Mechanics - Poltergeist Bulb Behavior
+
+**Description:**
+- Create or update bulb component (may be part of Visual_System)
+- When mood is HAUNTED, dim bulb (reduce opacity to ~0.4)
+- Add irregular flicker animation (not a fixed loop)
+- Use noise-based or random timing for flicker intervals
+- Restore brightness when mood exits HAUNTED
+
+**Acceptance Criteria:**
+- Bulb dims when mood becomes HAUNTED
+- Flicker animation is irregular (not predictable)
+- Bulb restores to normal brightness when exiting HAUNTED
+- Flicker is subtle, not seizure-inducing
+
+**Verification:**
+- Seed HAUNTED mood
+- Verify bulb dims and flickers
+- Exit HAUNTED mood, verify bulb restores
+- Verify flicker timing is irregular
+
+---
+
+### Task 12.6: Add Companion Speech for Bulb Dim
+
+**Requirements:** Req 39 (Companion Speech - Extended Ladder)  
+**Design Reference:** Extended Mechanics - Companion Speech
+
+**Description:**
+- When bulb dims (mood enters HAUNTED), trigger Companion line: "The poltergeist is getting angry."
+- Speak once per HAUNTED mood entry
+- Use established clinical voice
+
+**Acceptance Criteria:**
+- Line triggers when mood enters HAUNTED
+- Line appears only once per entry
+- Voice/styling matches other Companion lines
+
+**Verification:**
+- Seed HAUNTED mood
+- Verify "The poltergeist is getting angry." appears
+- Exit and re-enter HAUNTED, verify line triggers again
+
+---
+
+## Phase 13: Entity Countdown System
+
+### Task 13.1: Implement Entity Eligibility Check
+
+**Requirements:** Req 33 (Entity Countdown Eligibility)  
+**Design Reference:** Extended Mechanics - Entity Countdown System
+
+**Description:**
+- Create `src/utils/entitySystem.ts`
+- Implement `checkEntityEligibility(tasks: Task[], mood: Mood): boolean`
+- Calculate percentage of active tasks in graveState
+- Return true if percentage is 70-80% AND mood is HAUNTED
+- Make threshold configurable (const or config value)
+
+**Acceptance Criteria:**
+- Function correctly calculates graveState percentage
+- Returns true only when both conditions met (70-80% + HAUNTED)
+- Threshold is easily tunable
+
+**Verification:**
+```typescript
+const tasks = [
+  createGraveStateTask(), // 46+ days
+  createGraveStateTask(),
+  createGraveStateTask(),
+  createFreshTask(), // Not graveState
+];
+// 75% graveState
+const eligible = checkEntityEligibility(tasks, 'HAUNTED');
+console.assert(eligible === true);
+```
+
+---
+
+### Task 13.2: Implement Establishing Beat Visual
+
+**Requirements:** Req 34 (Entity Establishing Beat and Countdown)  
+**Design Reference:** Extended Mechanics - Entity Countdown System
+
+**Description:**
+- Create `EstablishingBeat.tsx` component
+- Render door-open visual (SVG or image of door partway open)
+- Entity silhouette visible beyond door
+- Component displays as full-screen overlay
+- Instantaneous appearance (no fade-in), brief duration (<200ms)
+
+**Acceptance Criteria:**
+- Visual is clear and atmospheric
+- Displays as overlay (doesn't disrupt ledger layout)
+- Duration is brief (instantaneous feel)
+- Dismissed automatically after display
+
+**Verification:**
+- Trigger establishing beat manually
+- Verify door-open visual appears
+- Verify brief duration
+- Verify ledger remains underneath
+
+---
+
+### Task 13.3: Implement Countdown Timer Component
+
+**Requirements:** Req 34 (Entity Establishing Beat and Countdown)  
+**Design Reference:** Extended Mechanics - Entity Countdown System
+
+**Description:**
+- Create `EntityCountdown.tsx` component
+- Display countdown timer in MM:SS format
+- Position in HUD (top corner or dedicated area)
+- Update every second
+- Visual styling matches Wake aesthetic (monospace, clinical)
+
+**Acceptance Criteria:**
+- Timer displays correctly formatted time
+- Updates smoothly (no visible lag)
+- Styled consistently with app
+- Visible at all times when countdown active
+- Screen-reader accessible (announce time remaining)
+
+**Verification:**
+- Start countdown manually
+- Verify timer displays and counts down
+- Verify format is correct (MM:SS)
+- Test with screen reader
+
+---
+
+### Task 13.4: Implement Countdown State Management
+
+**Requirements:** Req 34 (Entity Establishing Beat and Countdown)  
+**Design Reference:** Extended Mechanics - Entity Countdown System
+
+**Description:**
+- Add countdown state to AppContext:
+  - `countdownActive: boolean`
+  - `countdownStartTime: number`
+  - `countdownBaseSeconds: number`
+  - `countdownBonusSeconds: number`
+- Implement `startCountdown()` function
+- Implement `addCountdownTime(seconds: number)` function
+- Implement `calculateTimeRemaining(): number` function
+
+**Acceptance Criteria:**
+- State management tracks countdown accurately
+- Time remaining calculation is correct
+- Bonus time can be added during countdown
+- Functions are pure where possible
+
+**Verification:**
+```typescript
+startCountdown(300); // 5 minutes
+// Wait 1 second
+console.assert(calculateTimeRemaining() === 299);
+addCountdownTime(60); // Add 1 minute
+console.assert(calculateTimeRemaining() === 359);
+```
+
+---
+
+### Task 13.5: Wire Entity Eligibility to Countdown Trigger
+
+**Requirements:** Req 33, Req 34  
+**Design Reference:** Extended Mechanics - Entity Countdown System
+
+**Description:**
+- In AppContext or EntitySystem, check eligibility on task/mood changes
+- When eligibility is met for first time in session:
+  1. Trigger establishing beat
+  2. After beat ends, start countdown
+- Track `entityTriggeredThisSession` to ensure one-time trigger
+
+**Acceptance Criteria:**
+- Establishing beat triggers when eligibility first met
+- Countdown starts immediately after beat ends
+- Does not trigger again in same session
+- Eligibility check runs efficiently (not every frame)
+
+**Verification:**
+- Seed tasks to meet eligibility (70-80% graveState + HAUNTED)
+- Verify establishing beat appears
+- Verify countdown starts after beat
+- Complete/lay to rest tasks, verify countdown doesn't re-trigger
+
+---
+
+### Task 13.6: Add Time Bonus on Task Completion
+
+**Requirements:** Req 34 (criterion 6)  
+**Design Reference:** Extended Mechanics - Entity Countdown System
+
+**Description:**
+- Update `completeTask()` and `layTaskToRest()` in AppContext
+- If countdown is active, add 5-10 minutes to bonus time
+- Make bonus amount configurable
+- Trigger visual feedback (brief highlight on timer)
+
+**Acceptance Criteria:**
+- Task completion during countdown adds time
+- Bonus amount is correct (5-10 minutes, configurable)
+- Timer visually acknowledges time addition
+- Works for both complete and lay to rest actions
+
+**Verification:**
+- Start countdown
+- Complete a task
+- Verify time remaining increases by bonus amount
+- Verify visual feedback appears
+
+---
+
+### Task 13.7: Implement Countdown Reaching Zero
+
+**Requirements:** Req 34 (criterion 7), Req 37 (Game Over State)  
+**Design Reference:** Extended Mechanics - Entity Countdown System, Game Over State
+
+**Description:**
+- When `calculateTimeRemaining()` reaches zero, trigger game-over state
+- Set `gameOverActive: true` in state
+- Stop countdown
+- Trigger Companion death line
+- Show Game Over screen (see Phase 14)
+
+**Acceptance Criteria:**
+- Game over triggers exactly at zero (not before/after)
+- Countdown stops
+- Companion death line triggers
+- State transition is clean
+
+**Verification:**
+- Start countdown with short duration (30s for testing)
+- Wait for zero
+- Verify game-over state activates
+- Verify no errors in console
+
+---
+
+## Phase 14: Screen Shake and Audio
+
+### Task 14.1: Create Shake Wrapper Component
+
+**Requirements:** Req 35 (Screen Shake and Dread Effect)  
+**Design Reference:** Extended Mechanics - Screen Shake / Dread Effect
+
+**Description:**
+- Create `ShakeWrapper.tsx` component
+- Wraps ledger/main content
+- Applies CSS transform based on shake amplitude
+- Shake is 2D (x and y offset)
+- Underlying content remains interactive
+
+**Acceptance Criteria:**
+- Wrapper applies transform without breaking layout
+- Ledger remains fully interactive
+- Transform uses hardware acceleration (translate, not position)
+- Performance: no jank when shaking
+
+**Verification:**
+- Apply manual shake values
+- Verify content shakes
+- Verify buttons/inputs remain clickable
+- Check DevTools performance tab
+
+---
+
+### Task 14.2: Implement Bidirectional Shake Amplitude
+
+**Requirements:** Req 35 (criteria 4-5)  
+**Design Reference:** Extended Mechanics - Screen Shake / Dread Effect
+
+**Description:**
+- Implement `calculateShakeAmplitude(timeRemaining: number, maxTime: number): number`
+- Amplitude increases as time decreases
+- Amplitude decreases when time is added (bidirectional)
+- Continuous function, not stepped
+- Apply to ShakeWrapper
+
+**Acceptance Criteria:**
+- Amplitude correctly reflects urgency
+- Adding time reduces shake immediately
+- Function is smooth, not jumpy
+- Amplitude range is reasonable (0-10px)
+
+**Verification:**
+- Start countdown
+- Verify shake starts near-zero
+- Wait, verify shake increases
+- Complete task (add time), verify shake decreases
+
+---
+
+### Task 14.3: Implement prefers-reduced-motion Alternative
+
+**Requirements:** Req 35 (criteria 7-8)  
+**Design Reference:** Extended Mechanics - Screen Shake / Dread Effect
+
+**Description:**
+- Detect `prefers-reduced-motion` media query
+- When enabled, replace shake with:
+  - Vignette tightening (reduce radial-gradient size)
+  - Desaturation (increase grayscale filter)
+  - Pulsing border glow (box-shadow animation)
+- Transition: snap, not ease
+- Amplitude drives effect intensity, not shake
+
+**Acceptance Criteria:**
+- Media query detection works
+- Alternative effects apply when enabled
+- Effects use same amplitude calculation
+- Transitions snap (no easing)
+- No shake motion occurs
+
+**Verification:**
+- Enable prefers-reduced-motion in OS/browser
+- Start countdown
+- Verify no shake motion
+- Verify vignette/desaturation/glow appear
+- Verify transitions snap instantly
+
+---
+
+### Task 14.4: Implement Audio System Foundation
+
+**Requirements:** Req 36 (Audio Escalation)  
+**Design Reference:** Extended Mechanics - Audio Escalation
+
+**Description:**
+- Create `src/utils/audioSystem.ts`
+- Set up Web Audio API context or HTML5 Audio
+- Implement `playSound(soundId: string, volume: number, loop: boolean)` function
+- Implement `stopSound(soundId: string)` function
+- Implement `setVolume(soundId: string, volume: number)` function
+- Load placeholder audio files (can be silent/minimal for now)
+
+**Acceptance Criteria:**
+- Audio system initializes without errors
+- Sounds can be played and stopped
+- Volume can be adjusted
+- Supports looping sounds
+- No audio on first user interaction (follow browser autoplay policies)
+
+**Verification:**
+- Play test sound
+- Verify audio plays
+- Adjust volume, verify change
+- Stop sound, verify silence
+
+---
+
+### Task 14.5: Add Footsteps/Banging Audio
+
+**Requirements:** Req 36 (criterion 1-2)  
+**Design Reference:** Extended Mechanics - Audio Escalation
+
+**Description:**
+- Add footsteps/banging audio files (or placeholder)
+- Trigger when unrest climbs toward HAUNTED
+- Volume scales with unrest (louder as unrest increases)
+- Irregular timing (not strict beat)
+- Independent of countdown state
+
+**Acceptance Criteria:**
+- Audio plays when unrest is high (60+)
+- Volume increases as unrest approaches 100
+- Timing is irregular
+- Audio loops appropriately
+- Fades out when unrest decreases
+
+**Verification:**
+- Seed high unrest tasks
+- Verify footsteps/banging audio plays
+- Verify volume scales with unrest
+- Complete tasks, verify audio fades
+
+---
+
+### Task 14.6: Add Heartbeat Audio During Countdown
+
+**Requirements:** Req 36 (criteria 3-5)  
+**Design Reference:** Extended Mechanics - Audio Escalation
+
+**Description:**
+- Add heartbeat audio file (loop)
+- Trigger when Entity countdown becomes active
+- Tempo increases as time decreases (60-120 BPM range)
+- Volume scales with urgency
+- Stacks on top of footsteps/banging
+- Fades out when countdown ends
+
+**Acceptance Criteria:**
+- Heartbeat starts when countdown starts
+- Tempo increases as time runs out
+- Volume increases with urgency
+- Layers correctly with other audio
+- Stops when countdown ends or game over
+
+**Verification:**
+- Start countdown
+- Verify heartbeat begins
+- Wait, verify tempo increases
+- Complete task, verify tempo decreases
+- End countdown, verify heartbeat stops
+
+---
+
+## Phase 15: Resurrection Points and Game Over
+
+### Task 15.1: Implement Resurrection Points State
+
+**Requirements:** Req 38 (Resurrection Points System)  
+**Design Reference:** Extended Mechanics - Resurrection Points System
+
+**Description:**
+- Add to AppContext:
+  - `resurrectionPoints: number`
+  - `basePointsPerTask: number` (e.g., 100)
+  - `countdownBonusMultiplier: number` (e.g., 2)
+- Implement `awardPoints(isCountdownActive: boolean)` function
+- Persist points to localStorage
+
+**Acceptance Criteria:**
+- Points state tracked correctly
+- Base points configurable
+- Bonus multiplier configurable
+- Points persist across sessions
+
+**Verification:**
+```typescript
+awardPoints(false); // Not countdown
+console.assert(resurrectionPoints === 100);
+
+awardPoints(true); // During countdown
+console.assert(resurrectionPoints === 300); // 100 + (100 * 2)
+```
+
+---
+
+### Task 15.2: Award Points on Task Completion
+
+**Requirements:** Req 38  
+**Design Reference:** Extended Mechanics - Resurrection Points System
+
+**Description:**
+- Update `completeTask()` and `layTaskToRest()` in AppContext
+- Call `awardPoints(countdownActive)` after task state change
+- Trigger visual feedback (see next task)
+
+**Acceptance Criteria:**
+- Points awarded on every task completion
+- Bonus awarded during countdown
+- Points update immediately in state
+
+**Verification:**
+- Complete task normally, verify base points awarded
+- Start countdown, complete task, verify bonus points awarded
+- Check localStorage, verify points persisted
+
+---
+
+### Task 15.3: Create Resurrection Points HUD
+
+**Requirements:** Req 38  
+**Design Reference:** Extended Mechanics - Resurrection Points System
+
+**Description:**
+- Create `ResurrectionScore.tsx` component
+- Display current points total
+- Position in HUD (top corner opposite countdown timer)
+- Styled in Wake aesthetic (monospace, clinical)
+- Animate number on update (brief highlight or count-up)
+
+**Acceptance Criteria:**
+- Always visible
+- Updates immediately when points awarded
+- Animation is subtle and brief
+- Styled consistently with app
+
+**Verification:**
+- Complete tasks
+- Verify score updates
+- Verify animation plays
+- Check styling matches app
+
+---
+
+### Task 15.4: Create Game Over Screen Component
+
+**Requirements:** Req 37 (Game Over State)  
+**Design Reference:** Extended Mechanics - Game Over State
+
+**Description:**
+- Create `GameOverScreen.tsx` component
+- Display as full-screen overlay
+- Show:
+  - Companion death line
+  - "RECORD CLOSED" or similar heading
+  - Final resurrection points
+  - Restart button
+  - (Optional) Stats: time survived, tasks completed
+- Styled in Wake aesthetic
+
+**Acceptance Criteria:**
+- Overlay covers entire viewport
+- All elements readable and accessible
+- Restart button functional
+- Styling matches app theme
+- Screen-reader accessible
+
+**Verification:**
+- Trigger game over manually
+- Verify screen appears
+- Verify all elements display
+- Test restart button
+- Test with screen reader
+
+---
+
+### Task 15.5: Implement Game Over Trigger
+
+**Requirements:** Req 37  
+**Design Reference:** Extended Mechanics - Game Over State
+
+**Description:**
+- When countdown reaches zero, set `gameOverActive: true`
+- Select and display Companion death line
+- Show GameOverScreen component
+- Stop all audio
+- Preserve localStorage (don't auto-reset)
+
+**Acceptance Criteria:**
+- Game over triggers correctly
+- Companion line displays
+- Screen appears immediately
+- Audio stops
+- Data preserved in localStorage
+
+**Verification:**
+- Let countdown reach zero
+- Verify game over screen appears
+- Verify death line displays
+- Verify audio stops
+- Check localStorage, verify data intact
+
+---
+
+### Task 15.6: Implement Restart Flow
+
+**Requirements:** Req 37 (criterion 4)  
+**Design Reference:** Extended Mechanics - Game Over State
+
+**Description:**
+- Implement restart button handler
+- Clear countdown state
+- Reset Entity eligibility flag
+- Hide game over screen
+- Keep tasks and points (user manually clears if desired)
+- Restart audio system
+
+**Acceptance Criteria:**
+- Restart button returns to functional ledger
+- Countdown state cleared
+- Entity can trigger again (if conditions met)
+- Tasks preserved
+- Points preserved
+- No errors on restart
+
+**Verification:**
+- Trigger game over
+- Click restart
+- Verify ledger appears
+- Verify tasks still present
+- Verify points preserved
+- Create/complete tasks, verify app functional
+
+---
+
+### Task 15.7: Add Companion Encouragement Line
+
+**Requirements:** Req 39 (criterion 3)  
+**Design Reference:** Extended Mechanics - Companion Speech
+
+**Description:**
+- When task is completed during countdown, trigger short encouragement line
+- Lines: "You bought time." / "It's still watching." / "Keep going."
+- Use established clinical voice
+- Fades in/out like other Companion lines
+
+**Acceptance Criteria:**
+- Line triggers on task completion during countdown
+- Random selection from pool of lines
+- Voice/styling matches other Companion lines
+- Doesn't interfere with other UI
+
+**Verification:**
+- Start countdown
+- Complete task
+- Verify encouragement line appears
+- Complete another task, verify different line may appear
+
+---
+
+## Task Summary (Updated)
+
+**Total Tasks:** 80 tasks
+
+**Original Phases:** 49 tasks  
+**Extended Phases:** 31 tasks
 
 **Phase Breakdown:**
-1. Project Scaffold: 2 tasks
-2. Data Layer: 2 tasks
-3. Core Calculation Logic: 4 tasks
-4. App State and Context: 4 tasks
-5. Ledger UI: 6 tasks
+1. Project Scaffold: 2 tasks (COMPLETE)
+2. Data Layer: 2 tasks (COMPLETE)
+3. Core Calculation Logic: 4 tasks (COMPLETE)
+4. App State and Context: 4 tasks (COMPLETE)
+5. Ledger UI: 6 tasks (COMPLETE)
 6. Visual Atmosphere System: 8 tasks
 7. The Switch: 2 tasks
 8. The Presence: 11 tasks
 9. Polish Pass: 6 tasks
 10. Accessibility Verification: 4 tasks
+11. **Grave State and Lost Soul Ghosts: 5 tasks (NEW)**
+12. **Ambient Ghosts and Poltergeist Effects: 6 tasks (NEW)**
+13. **Entity Countdown System: 7 tasks (NEW)**
+14. **Screen Shake and Audio: 6 tasks (NEW)**
+15. **Resurrection Points and Game Over: 7 tasks (NEW)**
 
-**Estimated Completion Order:**
-- Phase 1-4: Foundation (can verify calculations without UI)
-- Phase 5-6: Core user experience (functional app)
-- Phase 7-8: Atmosphere and entity (distinctive features)
-- Phase 9-10: Quality and compliance (polish and ship)
+**Status:**
+- **Phases 1-5:** Completed (Tasks 1.1-5.6) = 20 tasks complete
+- **Phases 6-10:** Original specification (Requirements 1-27) = 29 tasks remaining
+- **Phases 11-15:** Extended mechanics (Requirements 28-40) = 31 tasks (new)
+
+**No Superseded Tasks:** All original tasks (1.1-10.4) remain valid. Extended mechanics layer on top of existing implementation without breaking changes.
 
 **Next Steps:**
-- Review this task list for completeness
-- Confirm task sequencing
-- Begin execution starting with Task 1.1
+- Continue with Phase 6 (Visual Atmosphere System) for core app
+- Then proceed to Phases 11-15 for supernatural escalation
+- Or tackle extended mechanics first if prioritizing demo features

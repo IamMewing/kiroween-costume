@@ -2,7 +2,11 @@
 
 ## Introduction
 
-Wake is a premium single-page task tracker with a "quietly wrong" aesthetic—an institutional record system where unresolved tasks manifest as ambient unrest, and a Presence watches your neglect accumulate. Built for the Kiroween 2026 Costume Contest, Wake tracks tasks through aging tiers that contribute to a computed unrest level, which drives mood-based visual atmosphere and entity behavior without page navigation.
+Wake is a premium single-page task tracker with a "quietly wrong" aesthetic—an institutional record system where unresolved tasks manifest as ambient unrest, and supernatural entities watch your neglect accumulate. Built for the Kiroween 2026 Costume Contest, Wake tracks tasks through aging tiers that contribute to a computed unrest level, which drives mood-based visual atmosphere and escalating supernatural threats.
+
+Tasks that reach 46+ days unresolved enter "graveState" (shown as tombstones), spawning Lost Soul ghosts that orbit their markers. As unrest climbs into UNEASY range (31-70), ambient ghosts drift across the screen. At HAUNTED levels (71-100), the bulb dims and flickers. When too many tasks fall into graveState, the Entity arrives with a real-time countdown—complete tasks to buy time, or face game over.
+
+The Companion observes and narrates but never becomes the threat. All mechanics operate on a single continuous surface without page navigation.
 
 ## Glossary
 
@@ -11,17 +15,24 @@ Wake is a premium single-page task tracker with a "quietly wrong" aesthetic—an
 - **Unrest**: Integer metric (0–100) computed from sum of active task tier contributions
 - **Mood**: Categorical state (CALM, UNEASY, HAUNTED) derived from unrest ranges
 - **Task_State_Label**: Per-task display label determined by lookup table of task tier and mood
-- **The_Presence**: Non-friendly WebGL entity that observes user behavior and reacts to unrest
+- **The_Presence** (also **The_Companion**): Non-friendly WebGL entity that observes user behavior and reacts to unrest; delivers commentary but never becomes a threat
 - **The_Switch**: Interactive UI element that provides temporary visual relief without affecting unrest
 - **Ledger**: The main task list display surface
+- **graveState**: Internal name for visual state when a task reaches "abandoned" tier (46+ days); renders tombstone marker
+- **Lost_Soul_Ghost**: Per-task spirit anchored to tasks in graveState; orbits tombstone marker
+- **Ambient_Ghost**: UNEASY-tier translucent sprite drifting across screen; unrelated to specific tasks
+- **The_Entity**: Hostile supernatural threat that arrives when too many tasks reach graveState
+- **Entity_Countdown**: Real-time timer started when Entity eligibility is met; game-over if reaches zero
+- **Resurrection_Points**: Running score awarded for task completions; feedback signal, not spendable currency
 - **Task_Manager**: Core system managing task lifecycle and state
 - **Unrest_Calculator**: System computing unrest from active tasks
 - **Mood_Resolver**: System determining mood from unrest value
 - **State_Label_Resolver**: System determining task state labels from tier and mood
 - **Visual_System**: CSS and SVG effects engine responding to mood
-- **Presence_Controller**: WebGL component managing entity appearance and behavior
+- **Presence_Controller**: WebGL component managing Companion appearance and behavior
 - **Animation_Controller**: System managing mood transition animations
 - **Storage_Manager**: System persisting data to localStorage
+- **Audio_System**: System managing sound effects and ambient audio based on threat level
 
 ## Requirements
 
@@ -334,3 +345,177 @@ Wake is a premium single-page task tracker with a "quietly wrong" aesthetic—an
 1. WHEN a task status changes, THE Task_Manager SHALL update the ledger display immediately
 2. WHEN unrest changes, THE Visual_System SHALL update atmosphere immediately
 3. WHEN mood changes, THE Animation_Controller SHALL begin transition animation immediately
+
+---
+
+## Extended Requirements (Supernatural Escalation)
+
+**Note:** Requirements 28-37 extend the original specification with additional supernatural mechanics. Requirements 1-27 remain unchanged and fully valid.
+
+### Requirement 28: Grave State Visual Marker
+
+**User Story:** As a user, I want to see visual indication of deeply neglected tasks, so that abandoned work is marked with finality.
+
+#### Acceptance Criteria
+
+1. WHEN a task tier is "abandoned" (46+ days), THE Visual_System SHALL render a tombstone marker on its ledger row
+2. THE Visual_System SHALL use the internal name "graveState" for this visual state
+3. WHEN a task enters graveState, THE Visual_System SHALL spawn one Lost Soul ghost anchored to that task row (see Requirement 32)
+4. THE graveState visual marker SHALL be distinct from the "Lay to Rest" user action
+5. THE tombstone marker SHALL be rendered inline with the task row, not as an overlay
+
+### Requirement 29: Poltergeist Bulb Behavior
+
+**User Story:** As a user, I want environmental signals when unrest reaches critical levels, so that the space feels actively hostile.
+
+#### Acceptance Criteria
+
+1. WHEN mood enters HAUNTED (unrest 71-100), THE Visual_System SHALL dim the hanging bulb
+2. WHEN mood is HAUNTED, THE Visual_System SHALL add flicker animation to the bulb
+3. THE bulb flicker SHALL be irregular, not a fixed loop
+4. WHEN mood exits HAUNTED, THE Visual_System SHALL restore bulb to previous brightness
+5. THE bulb behavior SHALL reuse the existing HAUNTED mood threshold, not introduce new logic
+
+### Requirement 30: Ambient Ghosts (UNEASY Tier)
+
+**User Story:** As a user, I want subtle supernatural presence during moderate unrest, so that the environment feels watched.
+
+#### Acceptance Criteria
+
+1. WHEN mood is UNEASY (unrest 31-70), THE Visual_System SHALL spawn 2-4 translucent ghost sprites
+2. THE ambient ghosts SHALL drift slowly left-to-right across the screen
+3. THE ambient ghosts SHALL appear at staggered vertical positions and intervals
+4. THE ambient ghosts SHALL be non-interactive and unrelated to specific tasks
+5. WHEN mood exits UNEASY, THE Visual_System SHALL fade out ambient ghosts
+6. THE ambient ghosts SHALL be visually distinct from Lost Soul ghosts (Requirement 32)
+
+### Requirement 31: Companion Speech - Ambient Ghosts
+
+**User Story:** As a user, I want the Companion to acknowledge environmental changes, so that I understand what I'm seeing.
+
+#### Acceptance Criteria
+
+1. WHEN ambient ghosts become visible (mood enters UNEASY), THE Companion SHALL speak the line "Look at the window."
+2. THE Companion SHALL speak this line only once per UNEASY mood entry
+3. THE line SHALL use the established clinical voice (Requirement 18)
+
+### Requirement 32: Lost Soul Ghosts (Per-Task, Grave State)
+
+**User Story:** As a user, I want abandoned tasks to manifest as individual spirits, so that neglect has visible consequence.
+
+#### Acceptance Criteria
+
+1. WHEN a task enters graveState (tier "abandoned"), THE Visual_System SHALL spawn one Lost Soul ghost anchored to that task row
+2. THE Lost Soul SHALL orbit the tombstone marker in a slow, loose oval (4-8 second loop)
+3. THE Lost Soul SHALL apply gentle sine-wave vertical bob on top of orbital motion
+4. THE Lost Soul SHALL use a plain rounded white sprite with two dot eyes and soft glow
+5. THE Lost Soul SHALL be non-reactive and silent
+6. THE Lost Soul SHALL be visually melancholic, not menacing
+7. THE Visual_System SHALL instance one reusable sprite per graveState task, not render unique heavy elements
+8. WHEN a task exits graveState (completed or laid to rest), THE Visual_System SHALL remove its Lost Soul ghost
+
+### Requirement 33: Entity Countdown Eligibility
+
+**User Story:** As a user, I want the system to escalate when too many tasks reach critical age, so that prolonged neglect has stakes.
+
+#### Acceptance Criteria
+
+1. THE system SHALL track the percentage of active tasks in graveState
+2. WHEN 70-80% of active tasks are in graveState AND mood is HAUNTED, THE system SHALL mark Entity countdown as eligible
+3. THE eligibility check SHALL reuse existing graveState/HAUNTED signals, not introduce new parallel metrics
+4. THE exact percentage threshold (70-80%) SHALL be configurable for tuning
+
+### Requirement 34: Entity Establishing Beat and Countdown
+
+**User Story:** As a user, I want a clear signal when the Entity arrives, so that I understand the threat.
+
+#### Acceptance Criteria
+
+1. WHEN Entity countdown becomes eligible for the first time in a session, THE Visual_System SHALL trigger a brief establishing beat
+2. THE establishing beat SHALL be a hard cut: door opens partway, Entity visible beyond it
+3. THE establishing beat SHALL be instantaneous, not a sustained cutscene
+4. IMMEDIATELY after the establishing beat, THE system SHALL start a real-time countdown timer
+5. THE ledger SHALL remain fully interactive during the countdown
+6. WHEN a user completes a task during active countdown, THE system SHALL add 5-10 minutes to remaining time
+7. WHEN countdown reaches zero, THE system SHALL trigger game-over state (Requirement 37)
+8. THE countdown timer SHALL be visible to the user
+
+### Requirement 35: Continuous Screen Shake and Dread Effect
+
+**User Story:** As a user, I want escalating environmental feedback during countdown, so that urgency is visceral.
+
+#### Acceptance Criteria
+
+1. WHEN Entity countdown starts, THE Visual_System SHALL apply screen shake to a UI wrapper layer
+2. THE screen shake amplitude SHALL start near-zero
+3. THE screen shake amplitude SHALL be a continuous function of time remaining on countdown
+4. THE shake SHALL escalate as countdown decreases, ease back when time is added
+5. THE shake SHALL be bidirectional, not monotonic
+6. THE ledger underneath the shake layer SHALL remain fully legible and interactive
+7. WHEN prefers-reduced-motion is enabled, THE Visual_System SHALL replace shake with non-motion alternatives (vignette tightening, desaturation, pulsing border glow)
+8. WHEN prefers-reduced-motion is enabled, THE transition SHALL snap, not ease
+
+### Requirement 36: Audio Escalation
+
+**User Story:** As a user, I want audio cues that reflect threat level, so that danger is communicated through multiple senses.
+
+#### Acceptance Criteria
+
+1. WHEN unrest climbs toward HAUNTED, THE Audio_System SHALL layer in footsteps/banging sounds
+2. THE footsteps/banging SHALL be independent of countdown state
+3. WHEN Entity countdown is active, THE Audio_System SHALL add heartbeat loop
+4. THE heartbeat tempo and volume SHALL scale with countdown urgency
+5. THE heartbeat SHALL stack on top of existing audio (footsteps/banging)
+6. WHEN countdown ends or is cancelled, THE Audio_System SHALL fade out heartbeat
+
+### Requirement 37: Game Over State
+
+**User Story:** As a user, I want clear feedback when the Entity countdown expires, so that I understand failure.
+
+**Note:** The choice between a dedicated Game Over screen vs. full ledger reset is an open design assumption pending confirmation.
+
+#### Acceptance Criteria
+
+1. WHEN Entity countdown reaches zero, THE system SHALL trigger game-over state
+2. THE Companion SHALL deliver the death line (not a generic system message)
+3. THE system SHALL display a dedicated Game Over screen (ASSUMPTION: confirm vs. full reset)
+4. THE Game Over screen SHALL provide a restart option
+5. THE system SHALL NOT automatically reset localStorage on game over
+6. THE system SHALL preserve user data for post-game-over restart
+
+### Requirement 38: Resurrection Points System
+
+**User Story:** As a user, I want visible feedback for task completion, so that progress feels rewarded.
+
+#### Acceptance Criteria
+
+1. THE system SHALL award resurrection points for every task completion
+2. THE resurrection points SHALL be a visible running score
+3. THE resurrection points SHALL NOT be a spendable currency in v1
+4. WHEN a task is completed during active Entity countdown, THE system SHALL award a larger point bonus
+5. THE score display SHALL be visible at all times
+6. THE resurrection points SHALL persist across sessions in localStorage
+
+### Requirement 39: Companion Speech - Extended Ladder
+
+**User Story:** As a user, I want the Companion to narrate escalating threat, so that I understand system state through voice.
+
+#### Acceptance Criteria
+
+1. WHEN bulb dims at HAUNTED (Requirement 29), THE Companion SHALL speak "The poltergeist is getting angry."
+2. WHEN Entity countdown starts (Requirement 34), THE Companion SHALL speak "Complete the task — or it kills you."
+3. WHEN a task is completed during active countdown, THE Companion SHALL speak a short encouragement line
+4. WHEN Entity countdown reaches zero, THE Companion SHALL deliver the death line
+5. THE Companion SHALL use the established clinical voice for all lines
+6. THE Companion SHALL NOT become the threat itself
+
+### Requirement 40: Companion Remains Observer
+
+**User Story:** As a user, I want the Companion to remain separate from threats, so that it stays a trusted guide.
+
+#### Acceptance Criteria
+
+1. THE Companion SHALL never attack or threaten the user
+2. THE Companion SHALL remain visually distinct from Lost Soul ghosts, ambient ghosts, and the Entity
+3. THE Companion speech SHALL maintain its established observer role
+4. THE Companion SHALL NOT transform into or merge with hostile supernatural elements

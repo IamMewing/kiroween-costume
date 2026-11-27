@@ -5,17 +5,22 @@
   --calm-bg: #07070A;
   --calm-text: #D8D2C6;
   --calm-accent: #C9A86A;
-  
+
+  /* Color tokens - UNEASY */
+  --uneasy-bg: #0A0809;
+  --uneasy-text: #CFC7B8;
+  --uneasy-accent: #B98A4E;
+
   /* Color tokens - HAUNTED */
   --haunted-bg: #040405;
   --haunted-text: #C9C2B5;
   --haunted-accent: #A33128;
-  
-  /* Current mood colors (updated dynamically) */
+
+  /* Current mood colors (updated dynamically via .app--<mood>) */
   --bg-color: var(--calm-bg);
   --text-color: var(--calm-text);
   --accent-color: var(--calm-accent);
-  
+
   /* Spacing scale */
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
@@ -23,6 +28,10 @@
   --space-lg: 1.5rem;
   --space-xl: 2rem;
   --space-xxl: 3rem;
+
+  /* Motion - strong custom curves (built-in CSS easings are too weak) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 * {
@@ -39,29 +48,113 @@ body {
 }
 
 .app {
+  position: relative;
   min-height: 100vh;
-  padding: var(--space-xxl);
-  max-width: 1200px;
-  margin: 0 auto;
+  overflow-x: hidden;
+}
+
+.app--calm {
+  --bg-color: var(--calm-bg);
+  --text-color: var(--calm-text);
+  --accent-color: var(--calm-accent);
+}
+
+.app--uneasy {
+  --bg-color: var(--uneasy-bg);
+  --text-color: var(--uneasy-text);
+  --accent-color: var(--uneasy-accent);
+}
+
+.app--haunted {
+  --bg-color: var(--haunted-bg);
+  --text-color: var(--haunted-text);
+  --accent-color: var(--haunted-accent);
+}
+
+/* Barn Scene - the agreed reference photograph, fixed full-bleed,
+   with a mood tint and lightweight overlays on top of it */
+.barn-photo-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center 40%;
+  background-repeat: no-repeat;
+}
+
+.barn-photo-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background-color 0.6s ease;
+}
+
+.barn-photo-tint--calm {
+  background-color: rgba(10, 8, 6, 0.1);
+}
+
+.barn-photo-tint--uneasy {
+  background-color: rgba(60, 35, 10, 0.22);
+}
+
+.barn-photo-tint--haunted {
+  background-color: rgba(90, 15, 10, 0.32);
+}
+
+.dust-motes-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+/* Pull-cord pendant lamp mount - hangs from the top, above the
+   monitor, clear of the screen hotspot. The lamp inside manages its
+   own canvases and pointer handling; pulling the cord fires flipSwitch. */
+.barn-lamp-mount {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150px;
+  height: 31vh;
+  min-height: 190px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.barn-lamp-mount .pc {
+  pointer-events: auto;
+}
+
+@media (max-width: 640px) {
+  .barn-lamp-mount {
+    left: 46%;
+    width: 118px;
+    height: 26vh;
+  }
 }
 
 /* Header */
 .app-header {
-  margin-bottom: var(--space-xxl);
+  margin-bottom: var(--space-xl);
 }
 
 .wordmark {
   font-family: 'Bodoni Moda', serif;
-  font-size: 3rem;
+  font-size: 2.25rem;
   font-weight: 400;
   letter-spacing: 0.1em;
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-sm);
 }
 
 .status-bar {
   display: flex;
   gap: var(--space-lg);
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   opacity: 0.7;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -71,13 +164,13 @@ body {
 .task-input {
   display: flex;
   gap: var(--space-md);
-  margin-bottom: var(--space-xxl);
+  margin-bottom: var(--space-xl);
   flex-wrap: wrap;
 }
 
 .task-input-field {
   flex: 1;
-  min-width: 300px;
+  min-width: 220px;
   padding: var(--space-md);
   background-color: transparent;
   border: 1px solid var(--text-color);
@@ -147,6 +240,7 @@ body {
 
 /* Task Row */
 .task-row {
+  position: relative; /* For Lost Soul ghost positioning */
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -162,6 +256,13 @@ body {
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-lg);
+}
+
+.tombstone-marker {
+  font-size: 1.2rem;
+  margin-right: var(--space-sm);
+  opacity: 0.8;
+  flex-shrink: 0;
 }
 
 .task-title {
@@ -220,21 +321,291 @@ body {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .task-actions {
     width: 100%;
   }
-  
+
   .task-button {
     flex: 1;
   }
 }
 
-/* Dev Tools (only in development) */
+/* Lost Soul Ghost */
+.lost-soul-ghost {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10;
+  left: 0;
+  top: 50%;
+  margin-top: -20px; /* Center vertically */
+}
+
+.ghost-body {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50% 50% 45% 45%;
+  position: relative;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.6),
+              0 0 10px rgba(255, 255, 255, 0.4);
+}
+
+.ghost-eyes {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.ghost-eye {
+  width: 4px;
+  height: 4px;
+  background: #000;
+  border-radius: 50%;
+  display: block;
+}
+
+/* Screen (click-to-zoom) - the monitor itself is the one in the barn
+   photo; this is only the glowing screen content, pinned exactly over
+   the photo's painted screen until clicked, then smoothly scaled up
+   to a large, centered, legible view. Same DOM node both times - only
+   its transform changes, so the task list never re-renders mid-zoom. */
+.screen-zoom {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  transform-origin: top left;
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+.screen-zoom.screen-zoom--active {
+  z-index: 7;
+}
+
+.screen-zoom-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--bg-color);
+  box-shadow:
+    inset 0 0 0 4px #0a0806,
+    inset 0 0 60px rgba(0, 0, 0, 0.8),
+    inset 0 0 120px rgba(0, 0, 0, 0.5),
+    0 0 40px 6px rgba(201, 168, 106, 0.22);
+  animation: screen-zoom-beckon 4s ease-in-out infinite;
+}
+
+.screen-zoom--active .screen-zoom-inner {
+  animation: none;
+  box-shadow:
+    inset 0 0 0 4px #0a0806,
+    inset 0 0 60px rgba(0, 0, 0, 0.6),
+    inset 0 0 120px rgba(0, 0, 0, 0.35),
+    0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+@keyframes screen-zoom-beckon {
+  0%, 100% { box-shadow: inset 0 0 0 4px #0a0806, inset 0 0 60px rgba(0, 0, 0, 0.8), inset 0 0 120px rgba(0, 0, 0, 0.5), 0 0 40px 6px rgba(201, 168, 106, 0.22); }
+  50% { box-shadow: inset 0 0 0 4px #0a0806, inset 0 0 60px rgba(0, 0, 0, 0.8), inset 0 0 120px rgba(0, 0, 0, 0.5), 0 0 55px 10px rgba(201, 168, 106, 0.38); }
+}
+
+.screen-zoom-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+  pointer-events: none;
+}
+
+.screen-zoom--active .screen-zoom-content {
+  pointer-events: auto;
+}
+
+.screen-zoom-scanlines {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.035) 0px,
+    rgba(255, 255, 255, 0.035) 1px,
+    transparent 2px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+.screen-zoom-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+}
+
+.screen-zoom-close {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-color);
+  background: rgba(7, 7, 10, 0.75);
+  color: var(--accent-color);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.screen-zoom-close:hover {
+  background: var(--accent-color);
+  color: var(--bg-color);
+}
+
+.screen-zoom-hotspot {
+  position: fixed;
+  z-index: 3;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.screen-zoom-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: rgba(3, 2, 2, 0.78);
+  cursor: pointer;
+}
+
+.screen-zoom--uneasy .screen-zoom-inner {
+  animation: screen-flicker-uneasy 6s ease-in-out infinite;
+}
+
+.screen-zoom--haunted .screen-zoom-inner {
+  animation: screen-flicker-haunted 2.4s ease-in-out infinite;
+}
+
+.screen-zoom--active.screen-zoom--uneasy .screen-zoom-inner,
+.screen-zoom--active.screen-zoom--haunted .screen-zoom-inner {
+  animation: none;
+}
+
+@keyframes screen-flicker-uneasy {
+  0%, 92%, 100% { filter: brightness(1); }
+  94% { filter: brightness(0.92); }
+  96% { filter: brightness(1.04); }
+}
+
+@keyframes screen-flicker-haunted {
+  0%, 80%, 100% { filter: brightness(1); }
+  82% { filter: brightness(0.75); }
+  85% { filter: brightness(1.08); }
+  88% { filter: brightness(0.85); }
+}
+
+/* Ghost Companion - a draggable line-art ghost */
+.ghost-companion {
+  position: fixed;
+  z-index: 5;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ghost-companion--held {
+  cursor: grabbing;
+}
+
+.ghost-companion-float {
+  width: 100%;
+  height: 100%;
+  animation: ghost-float 4.5s ease-in-out infinite;
+}
+
+.ghost-companion-float.is-still {
+  animation: none;
+}
+
+@keyframes ghost-float {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+.ghost-companion-svg {
+  display: block;
+  overflow: visible;
+  /* soft blue halo under the hem + a grounding shadow, like the 3D ref */
+  filter:
+    drop-shadow(0 3px 7px rgba(90, 120, 230, 0.45))
+    drop-shadow(0 5px 9px rgba(0, 0, 0, 0.4));
+}
+
+.ghost-companion-eyes {
+  transition: transform 0.18s ease-out;
+}
+
+/* Haunted: slightly stronger, cooler halo - the ghost stays white */
+.ghost-companion--haunted .ghost-companion-svg {
+  filter:
+    drop-shadow(0 0 12px rgba(120, 150, 255, 0.55))
+    drop-shadow(0 5px 9px rgba(0, 0, 0, 0.45));
+}
+
+.ghost-companion-speech {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 220px;
+  width: max-content;
+  background: rgba(10, 9, 8, 0.85);
+  border: 1px solid var(--accent-color);
+  color: var(--text-color);
+  font-size: 0.8rem;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: 10px;
+  text-align: center;
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-companion-float {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-zoom,
+  .screen-zoom-inner {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Dev Tools (only in development) - kept on the opposite corner
+   from the ghost companion so the two never overlap */
 .dev-tools {
   position: fixed;
   bottom: var(--space-md);
-  right: var(--space-md);
+  left: var(--space-md);
   z-index: 1000;
 }
 
@@ -286,3 +657,1049 @@ body {
   color: var(--bg-color);
 }
 
+/* ======================================================================
+   WakeOS - the app dressed as a premium dark "file manager" on the CRT
+   ====================================================================== */
+.wake-os {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--text-color);
+  font-family: 'IBM Plex Mono', monospace;
+  background: radial-gradient(130% 115% at 0% 0%, #13151e 0%, #0b0c13 55%, #08070e 100%);
+}
+
+/* ---- sidebar ---- */
+.wake-sidebar {
+  flex-shrink: 0;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.wake-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #0c0a07;
+  background: linear-gradient(145deg, var(--accent-color), rgba(0, 0, 0, 0.35));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 14px -2px var(--accent-color);
+}
+
+.wake-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.wake-nav-item {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(216, 210, 198, 0.38);
+  cursor: pointer;
+  transition: color 200ms ease, background-color 200ms ease, transform 140ms var(--ease-out);
+}
+
+.wake-nav-item:active {
+  transform: scale(0.9);
+}
+
+.wake-nav-item:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.wake-nav-item.is-active {
+  color: var(--text-color);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.wake-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent-color);
+  box-shadow: 0 0 10px var(--accent-color);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wake-nav-item:not(.is-active):hover {
+    color: rgba(216, 210, 198, 0.72);
+    background: rgba(255, 255, 255, 0.04);
+  }
+}
+
+/* ---- main ---- */
+.wake-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 14px;
+}
+
+.wake-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wake-brand {
+  display: flex;
+  flex-direction: column;
+}
+
+.wake-wordmark {
+  font-family: 'Bodoni Moda', serif;
+  font-size: 1.55rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
+.wake-sub {
+  margin-top: 5px;
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.45;
+}
+
+.wake-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wake-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(216, 210, 198, 0.8);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+.wake-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  box-shadow: 0 0 8px var(--accent-color);
+}
+
+.wake-pill--mood {
+  border-color: transparent;
+}
+
+.wake-pill--calm {
+  color: #e0cc93;
+  background: rgba(201, 168, 106, 0.14);
+  border-color: rgba(201, 168, 106, 0.35);
+}
+
+.wake-pill--uneasy {
+  color: #ecb366;
+  background: rgba(224, 168, 96, 0.15);
+  border-color: rgba(224, 168, 96, 0.4);
+}
+
+.wake-pill--haunted {
+  color: #ec7468;
+  background: rgba(194, 74, 58, 0.18);
+  border-color: rgba(194, 74, 58, 0.45);
+}
+
+.wake-dots {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: 2px;
+}
+
+.wake-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.wake-dots i:last-child {
+  background: var(--accent-color);
+  opacity: 0.85;
+}
+
+/* ---- toolbar / summon ---- */
+.wake-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wake-count {
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.5;
+  white-space: nowrap;
+}
+
+.wake-summon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wake-summon-input {
+  width: 230px;
+  max-width: 42vw;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 0.76rem;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.wake-summon-input::placeholder {
+  color: rgba(216, 210, 198, 0.34);
+}
+
+.wake-summon-input:focus {
+  border-color: var(--accent-color);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
+
+.wake-summon-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #0c0a07;
+  background: var(--accent-color);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), filter 160ms ease;
+}
+
+.wake-summon-btn:active {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wake-summon-btn:hover {
+    filter: brightness(1.08);
+  }
+}
+
+/* ---- grid + cards ---- */
+.wake-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-content: start;
+  overflow: hidden;
+}
+
+.wake-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  animation: wake-card-in 360ms var(--ease-out) forwards;
+}
+
+@keyframes wake-card-in {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wake-card-cover {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(150deg, var(--cover-from), var(--cover-to));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), filter 220ms ease;
+  will-change: transform;
+}
+
+.wake-card-tab {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  width: 50px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--cover-tab);
+  box-shadow: 0 0 12px var(--cover-tab);
+  opacity: 0.85;
+}
+
+.wake-card-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 46%);
+}
+
+.wake-card-tomb {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  z-index: 2;
+  font-size: 1rem;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+
+.wake-card-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.62), transparent);
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.wake-chip {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 10, 14, 0.55);
+  color: #efeadf;
+  font-family: inherit;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.wake-chip:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wake-chip:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+  .wake-chip--rest:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+  }
+  .wake-card:hover .wake-card-cover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    filter: brightness(1.06);
+  }
+  .wake-card:hover .wake-card-actions,
+  .wake-card:focus-within .wake-card-actions {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+}
+
+@media (hover: none) {
+  .wake-card-actions {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+}
+
+.wake-card:active .wake-card-cover {
+  transform: translateY(-2px) scale(0.985);
+}
+
+.wake-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 2px;
+}
+
+.wake-card-titlerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wake-card-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wake-card-state {
+  flex-shrink: 0;
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+.wake-card-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.wake-card-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 320ms var(--ease-out);
+}
+
+.wake-card-bar-fill--calm {
+  background: linear-gradient(90deg, #3bbf8f, #5ee0ad);
+  box-shadow: 0 0 8px rgba(70, 214, 160, 0.6);
+}
+
+.wake-card-bar-fill--warn {
+  background: linear-gradient(90deg, #d6b23f, #ecd067);
+  box-shadow: 0 0 8px rgba(224, 194, 74, 0.5);
+}
+
+.wake-card-bar-fill--warn2 {
+  background: linear-gradient(90deg, #d67e33, #f0a24a);
+  box-shadow: 0 0 8px rgba(224, 137, 58, 0.5);
+}
+
+.wake-card-bar-fill--danger {
+  background: linear-gradient(90deg, #c23a30, #e0574c);
+  box-shadow: 0 0 10px rgba(216, 67, 58, 0.6);
+}
+
+.wake-card--grave {
+  filter: saturate(0.6);
+}
+
+.wake-card--grave .wake-card-title {
+  opacity: 0.6;
+}
+
+.wake-card--grave .wake-card-cover {
+  border-color: rgba(216, 67, 58, 0.25);
+}
+
+/* ---- empty state ---- */
+.wake-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  opacity: 0;
+  animation: wake-card-in 400ms var(--ease-out) forwards;
+}
+
+.wake-empty-glyph {
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--accent-color);
+  opacity: 0.5;
+}
+
+.wake-empty-title {
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+}
+
+.wake-empty-sub {
+  font-size: 0.7rem;
+  opacity: 0.5;
+}
+
+/* ---- pager ---- */
+.wake-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.wake-pager-arrow {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, opacity 140ms ease;
+}
+
+.wake-pager-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.wake-pager-arrow:not(:disabled):active {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wake-pager-arrow:not(:disabled):hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .wake-pager-dot:hover {
+    background: rgba(255, 255, 255, 0.4);
+  }
+}
+
+.wake-pager-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wake-pager-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+
+.wake-pager-dot.is-active {
+  background: var(--accent-color);
+  transform: scale(1.25);
+  box-shadow: 0 0 8px var(--accent-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wake-card,
+  .wake-empty {
+    transform: none;
+    animation: wake-os-fade 260ms ease forwards;
+  }
+  .wake-card:hover .wake-card-cover,
+  .wake-card:active .wake-card-cover {
+    transform: none;
+  }
+  .wake-card-actions {
+    transition: opacity 180ms ease;
+  }
+}
+
+@keyframes wake-os-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ======================================================================
+   Scene - camera-zoom stage, in-glass screen, ghost narrator, views
+   ====================================================================== */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  transform-origin: 0 0;
+  transition: transform 720ms var(--ease-in-out);
+  will-change: transform;
+}
+
+.app.is-calm .stage {
+  transition: none;
+}
+
+/* Darken the barn and spotlight the monitor while zoomed in. */
+.scene-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    58% 54% at var(--veil-cx, 50%) var(--veil-cy, 48%),
+    rgba(3, 2, 5, 0) 0%,
+    rgba(3, 2, 5, 0) 42%,
+    rgba(3, 2, 5, 0.8) 100%
+  );
+  transition: opacity 620ms ease;
+}
+
+.app.is-zoomed .scene-veil {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: default;
+}
+
+/* The app, locked in the monitor glass (camera scales it up). */
+.wake-screen {
+  position: absolute;
+  z-index: 4;
+  transform-origin: top left;
+  will-change: transform;
+}
+
+.wake-screen-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-color);
+  box-shadow:
+    inset 0 0 0 4px #0a0806,
+    inset 0 0 60px rgba(0, 0, 0, 0.55),
+    inset 0 0 120px rgba(0, 0, 0, 0.4),
+    0 0 44px 6px rgba(201, 168, 106, 0.14);
+}
+
+.app.is-zoomed .wake-screen-inner {
+  box-shadow:
+    inset 0 0 0 4px #0a0806,
+    inset 0 0 60px rgba(0, 0, 0, 0.45),
+    inset 0 0 120px rgba(0, 0, 0, 0.3),
+    0 0 70px 10px rgba(201, 168, 106, 0.2);
+}
+
+/* The in-glass app is always interactive now (no --active gate). */
+.wake-screen .screen-zoom-content {
+  pointer-events: auto;
+}
+
+.monitor-hotspot {
+  position: fixed;
+  z-index: 5;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scene-exit {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(10, 9, 12, 0.6);
+  color: #efeadf;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  animation: wake-os-fade 240ms ease both;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+
+.scene-exit:active {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .scene-exit:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* ---- ghost: gliding + speech ---- */
+.ghost-companion.is-gliding {
+  transition: left 0.72s var(--ease-in-out), top 0.72s var(--ease-in-out);
+}
+
+.ghost-speech {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: max-content;
+  max-width: min(240px, 46vw);
+  padding: 8px 12px;
+  border-radius: 12px 12px 4px 12px;
+  background: rgba(12, 10, 14, 0.9);
+  border: 1px solid var(--accent-color);
+  color: var(--text-color);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: left;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  transform-origin: bottom right;
+  animation: ghost-speech-in 260ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes ghost-speech-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---- archived cards ---- */
+.wake-card--archived {
+  filter: saturate(0.45) brightness(0.92);
+  opacity: 0.9;
+}
+
+.wake-card--archived .wake-card-cover {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ---- HOME ---- */
+.wake-home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.wake-home-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wake-home-greet {
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+
+.wake-home-mood {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  opacity: 0.55;
+}
+
+.wake-home-mood strong {
+  color: var(--accent-color);
+  font-weight: 400;
+}
+
+.wake-home-unrest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.wake-home-unrest-num {
+  font-family: 'Bodoni Moda', serif;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--accent-color);
+}
+
+.wake-home-unrest-label {
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+
+.wake-stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wake-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-color);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+}
+
+.wake-stat:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wake-stat:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+}
+
+.wake-stat-num {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.wake-stat-num--warn {
+  color: #e0894a;
+}
+
+.wake-stat-label {
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+
+/* ---- STATS ---- */
+.wake-stats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 4px;
+}
+
+.wake-meter {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.wake-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.wake-meter-val {
+  font-family: 'Bodoni Moda', serif;
+  font-size: 1.6rem;
+  opacity: 1;
+  color: var(--accent-color);
+}
+
+.wake-meter-bar {
+  margin-top: 10px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.wake-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 400ms var(--ease-out);
+}
+
+.wake-meter-fill--calm {
+  background: linear-gradient(90deg, #3bbf8f, #c9a86a);
+}
+
+.wake-meter-fill--uneasy {
+  background: linear-gradient(90deg, #c9a86a, #e0894a);
+}
+
+.wake-meter-fill--haunted {
+  background: linear-gradient(90deg, #e0894a, #d8433a);
+}
+
+.wake-meter-note {
+  margin-top: 10px;
+  font-size: 0.68rem;
+  opacity: 0.5;
+  line-height: 1.4;
+}
+
+.wake-break {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wake-break-row {
+  display: grid;
+  grid-template-columns: 86px 1fr 24px;
+  align-items: center;
+  gap: 10px;
+}
+
+.wake-break-label {
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.wake-break-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.wake-break-num {
+  font-size: 0.72rem;
+  text-align: right;
+  opacity: 0.7;
+}
+
+/* ---- SETTINGS ---- */
+.wake-settings {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.wake-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.wake-setting-title {
+  font-size: 0.86rem;
+}
+
+.wake-setting-sub {
+  margin-top: 3px;
+  font-size: 0.66rem;
+  opacity: 0.45;
+}
+
+.wake-settings-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  text-align: center;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.35;
+}
+
+.wake-toggle {
+  flex-shrink: 0;
+  position: relative;
+  width: 42px;
+  height: 23px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: background-color 200ms var(--ease-out), border-color 200ms ease;
+}
+
+.wake-toggle.is-on {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.wake-toggle-knob {
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f4efe4;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: transform 220ms var(--ease-out);
+}
+
+.wake-toggle.is-on .wake-toggle-knob {
+  transform: translateX(18px);
+}
+
+.wake-toggle:active .wake-toggle-knob {
+  width: 19px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: none;
+  }
+  .ghost-companion.is-gliding {
+    transition: none;
+  }
+}

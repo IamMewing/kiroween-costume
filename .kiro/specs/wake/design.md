@@ -285,6 +285,462 @@ All status messages use institutional, clinical language.
 
 ---
 
+## Extended Mechanics: Supernatural Escalation
+
+**Note:** This section extends the core design with supernatural escalation mechanics. All preceding sections remain unchanged and fully valid.
+
+---
+
+### Grave State (Visual Reskin of Abandoned Tier)
+
+**Trigger:** Task tier === `"abandoned"` (46+ days unresolved)
+
+**Visual Treatment:**
+- Render tombstone marker inline with task row
+- Marker appears left of task title or as row decoration
+- Internal state name: `graveState` (to avoid collision with "Lay to Rest" action)
+- Player-facing: shown as tombstone icon
+
+**Spawned Element:**
+- One Lost Soul ghost per task in graveState (see Lost Soul Ghosts section)
+
+**Implementation:**
+```typescript
+function isGraveState(task: Task): boolean {
+  return calculateTier(task) === 'abandoned';
+}
+```
+
+---
+
+### Poltergeist Bulb Behavior (HAUNTED Mood)
+
+**Trigger:** Mood enters HAUNTED (unrest 71-100)
+
+**Visual Treatment:**
+- Dim hanging bulb (reduce opacity or brightness)
+- Add irregular flicker animation (not a fixed loop)
+- Use noise-based timing for flicker intervals
+
+**CSS Approach:**
+```css
+.bulb.haunted {
+  opacity: 0.4;
+  animation: flickerIrregular 3s infinite;
+}
+
+@keyframes flickerIrregular {
+  0%, 100% { opacity: 0.4; }
+  10% { opacity: 0.6; }
+  15% { opacity: 0.3; }
+  /* etc - vary intervals */
+}
+```
+
+**Reuses existing HAUNTED threshold—no new backend logic.**
+
+---
+
+### Ambient Ghosts (UNEASY Mood Signal)
+
+**Trigger:** Mood is UNEASY (unrest 31-70)
+
+**Behavior:**
+- Spawn 2-4 translucent ghost sprites
+- Drift slowly left-to-right across entire screen
+- Staggered vertical positions and start times
+- Non-interactive, decorative layer
+- Unrelated to any specific task
+
+**Visual Design:**
+- Translucent white/gray sprites
+- Simple wispy shape (not detailed)
+- Soft glow or blur
+- Distinct from Lost Soul ghosts (no eyes, larger, more abstract)
+
+**Implementation:**
+```typescript
+function spawnAmbientGhosts(count: number) {
+  const ghosts = [];
+  for (let i = 0; i < count; i++) {
+    ghosts.push({
+      id: `ambient-${i}`,
+      startX: -100, // off-screen left
+      y: Math.random() * window.innerHeight,
+      delay: i * 2000, // stagger by 2s
+      duration: 20000 + Math.random() * 10000, // 20-30s
+    });
+  }
+  return ghosts;
+}
+```
+
+**CSS Animation:**
+```css
+.ambient-ghost {
+  position: fixed;
+  width: 60px;
+  height: 80px;
+  opacity: 0.3;
+  animation: driftAcross 25s linear;
+}
+
+@keyframes driftAcross {
+  from { transform: translateX(-100px); }
+  to { transform: translateX(calc(100vw + 100px)); }
+}
+```
+
+---
+
+### Lost Soul Ghosts (Per-Task, Grave State)
+
+**Trigger:** One spawned per task in graveState
+
+**Anchoring:** Positioned relative to parent task row
+
+**Motion:**
+- Slow, loose oval orbit around tombstone marker
+- 4-8 second loop duration
+- Gentle sine-wave vertical bob layered on orbit
+- Non-reactive, no interaction
+
+**Visual Design:**
+- Plain rounded white sprite
+- Two small dot eyes
+- Soft glow (box-shadow or filter)
+- Small size (~40px)
+- Melancholic, not menacing
+
+**Implementation:**
+```typescript
+interface LostSoul {
+  taskId: string;
+  orbitRadius: number; // 30-50px
+  orbitDuration: number; // 4000-8000ms
+  bobAmplitude: number; // 5-10px
+}
+
+function calculateLostSoulPosition(soul: LostSoul, time: number) {
+  const orbitAngle = (time / soul.orbitDuration) * Math.PI * 2;
+  const bobOffset = Math.sin(time / 1000) * soul.bobAmplitude;
+  
+  return {
+    x: Math.cos(orbitAngle) * soul.orbitRadius,
+    y: Math.sin(orbitAngle) * soul.orbitRadius + bobOffset,
+  };
+}
+```
+
+**Performance:**
+- Use one reusable sprite component, instanced per graveState task
+- CSS transforms for position (not layout thrashing)
+- RequestAnimationFrame for smooth motion
+
+---
+
+### Entity Countdown System
+
+#### Eligibility Logic
+
+**Trigger Conditions:**
+1. Mood is HAUNTED (unrest 71-100)
+2. 70-80% of active tasks are in graveState
+
+**Calculation:**
+```typescript
+function checkEntityEligibility(tasks: Task[]): boolean {
+  const activeTasks = tasks.filter(t => t.status === 'active');
+  const graveStateTasks = activeTasks.filter(t => isGraveState(t));
+  
+  const percentage = (graveStateTasks.length / activeTasks.length) * 100;
+  
+  return percentage >= 70 && percentage <= 80 && mood === 'HAUNTED';
+}
+```
+
+**Tuning:** Percentage threshold (70-80%) is configurable.
+
+#### Establishing Beat (One-Time)
+
+**Trigger:** First time eligibility is met in a session
+
+**Visual:**
+- Hard cut: door opens partway
+- Entity visible beyond door (silhouette or partial figure)
+- Duration: Instantaneous (single frame or <200ms)
+- Not a sustained cutscene
+
+**Implementation:**
+```typescript
+function triggerEstablishingBeat() {
+  // Show door-open overlay
+  setShowDoorOverlay(true);
+  
+  // Hide after brief moment
+  setTimeout(() => {
+    setShowDoorOverlay(false);
+    startEntityCountdown();
+  }, 150);
+}
+```
+
+#### Real-Time Countdown
+
+**Start:** Immediately after establishing beat ends
+
+**Behavior:**
+- Visible countdown timer (MM:SS format)
+- Ledger remains fully interactive
+- Task completion adds 5-10 minutes (configurable)
+- Countdown reaching zero triggers game-over
+
+**Base Duration:** TBD (needs definition—assumption placeholder)
+
+**Implementation:**
+```typescript
+interface CountdownState {
+  startTime: number;
+  baseSeconds: number;
+  bonusSeconds: number;
+}
+
+function calculateTimeRemaining(state: CountdownState): number {
+  const elapsed = (Date.now() - state.startTime) / 1000;
+  const total = state.baseSeconds + state.bonusSeconds;
+  return Math.max(0, total - elapsed);
+}
+
+function onTaskCompleteDuringCountdown() {
+  setBonusSeconds(prev => prev + (60 * 7)); // Add 7 minutes (example)
+}
+```
+
+---
+
+### Screen Shake / Dread Effect
+
+**Trigger:** Starts when Entity countdown begins
+
+**Amplitude Behavior:**
+- Starts near-zero
+- Continuous function of time remaining
+- **Bidirectional:** Escalates as time decreases, eases back when time is added
+- Not monotonic—responds to player actions
+
+**Implementation:**
+```typescript
+function calculateShakeAmplitude(timeRemaining: number, maxTime: number): number {
+  const urgency = 1 - (timeRemaining / maxTime);
+  return urgency * 10; // 0-10px shake range
+}
+
+// Apply as CSS transform
+style={{
+  transform: `translate(${shake.x}px, ${shake.y}px)`,
+}}
+```
+
+**Layer Structure:**
+```tsx
+<div className="app-shake-wrapper" style={{ transform: shakeTransform }}>
+  <div className="ledger">
+    {/* Fully interactive ledger */}
+  </div>
+</div>
+```
+
+**Accessibility (prefers-reduced-motion):**
+
+Replace shake with:
+- Vignette tightening (radial-gradient size reduction)
+- Desaturation (filter: grayscale())
+- Pulsing border glow (box-shadow animation)
+
+**Snap transitions, not ease:**
+```css
+@media (prefers-reduced-motion: reduce) {
+  .dread-effect {
+    transition: none; /* Snap immediately */
+  }
+}
+```
+
+---
+
+### Audio Escalation
+
+#### Footsteps/Banging (Unrest → HAUNTED)
+
+**Trigger:** Independent of countdown, escalates as unrest climbs toward HAUNTED
+
+**Audio:**
+- Layered footsteps or banging sounds
+- Volume increases with unrest
+- Irregular timing (not a strict beat)
+
+#### Heartbeat Loop (During Countdown)
+
+**Trigger:** Entity countdown active
+
+**Audio:**
+- Stacked on top of footsteps/banging
+- Tempo increases as time decreases
+- Volume scales with urgency
+
+**Implementation:**
+```typescript
+function updateHeartbeatTempo(timeRemaining: number, maxTime: number) {
+  const urgency = 1 - (timeRemaining / maxTime);
+  const bpm = 60 + (urgency * 60); // 60-120 BPM
+  audioSystem.setHeartbeatRate(bpm);
+}
+```
+
+---
+
+### Resurrection Points System
+
+**Purpose:** Visible score/feedback signal (not spendable currency in v1)
+
+**Award Conditions:**
+1. Base points: Every task completion (always)
+2. Bonus points: Task completion during active countdown (larger bonus)
+
+**Display:**
+- Always visible in HUD
+- Updates immediately on task completion
+- Persists across sessions (localStorage)
+
+**Implementation:**
+```typescript
+interface ScoreState {
+  totalPoints: number;
+  basePointsPerTask: number; // e.g., 100
+  countdownBonusMultiplier: number; // e.g., 2x
+}
+
+function awardPoints(isCountdownActive: boolean) {
+  const base = scoreState.basePointsPerTask;
+  const bonus = isCountdownActive ? base * scoreState.countdownBonusMultiplier : 0;
+  setTotalPoints(prev => prev + base + bonus);
+}
+```
+
+**Visual Feedback:**
+- Animate score number on update
+- Brief highlight or glow on point award
+
+---
+
+### Companion Speech: Extended Ladder
+
+**Original Lines (Requirements 18, 31):**
+- Ambient ghosts visible: "Look at the window."
+- Task → abandoned: "You said tomorrow." / "Nobody touched it." / "You have been here before."
+- Mood changes: (existing lines)
+
+**New Lines (Requirement 39):**
+- Bulb dims (HAUNTED): "The poltergeist is getting angry."
+- Countdown starts: "Complete the task — or it kills you."
+- Task completed during countdown: Short encouragement (e.g., "You bought time." / "It's still watching.")
+- Countdown reaches zero: Death line (e.g., "It was always going to happen." / "The record closes.")
+
+**Voice:** Maintain clinical, flat, declarative tone. 3-8 words. No emotion.
+
+**Implementation:**
+```typescript
+interface CompanionLine {
+  trigger: 'ambientGhosts' | 'bulbDim' | 'countdownStart' | 'taskDuringCountdown' | 'death';
+  line: string;
+  cooldown?: number; // ms before can trigger again
+}
+
+const COMPANION_LINES: CompanionLine[] = [
+  { trigger: 'ambientGhosts', line: 'Look at the window.' },
+  { trigger: 'bulbDim', line: 'The poltergeist is getting angry.' },
+  { trigger: 'countdownStart', line: 'Complete the task — or it kills you.' },
+  { trigger: 'taskDuringCountdown', line: 'You bought time.' },
+  { trigger: 'death', line: 'The record closes.' },
+];
+```
+
+---
+
+### Game Over State
+
+**Trigger:** Entity countdown reaches zero
+
+**Flow:**
+1. Companion delivers death line
+2. Display Game Over screen overlay
+3. Present restart option
+4. Preserve localStorage data (no auto-reset)
+
+**Design Assumption (Flagged):**
+- Dedicated Game Over screen (less destructive mid-demo)
+- Alternative: Full ledger reset
+
+**Screen Elements:**
+- Final score (resurrection points)
+- Death line from Companion
+- Restart button
+- (Optional) Time survived, tasks completed stats
+
+**Implementation:**
+```tsx
+<div className="game-over-overlay">
+  <div className="game-over-content">
+    <p className="companion-line">{deathLine}</p>
+    <h2>RECORD CLOSED</h2>
+    <p>Resurrection Points: {score}</p>
+    <button onClick={handleRestart}>Return to Record</button>
+  </div>
+</div>
+```
+
+**Restart Behavior:**
+- Clear countdown state
+- Reset Entity eligibility
+- Keep tasks and score (user decides if they want to clear localStorage manually)
+
+---
+
+### Component Architecture Updates
+
+**New Components:**
+- `Tombstone.tsx` - Grave state marker
+- `LostSoulGhost.tsx` - Per-task orbiting ghost
+- `AmbientGhost.tsx` - UNEASY drifting ghost
+- `EntityCountdown.tsx` - Timer display
+- `ShakeWrapper.tsx` - Screen shake layer
+- `ResurrectionScore.tsx` - Points HUD
+- `GameOverScreen.tsx` - Game over overlay
+- `AudioSystem.ts` - Sound effect manager
+
+**Extended Components:**
+- `TaskRow.tsx` - Add tombstone marker for graveState
+- `Bulb.tsx` (or inline) - Add flicker animation for HAUNTED
+- `Companion.tsx` - Extended speech line system
+
+---
+
+### State Management Extensions
+
+```typescript
+interface ExtendedAppState {
+  // ... existing state
+  graveStateTasks: Task[];
+  ambientGhostsVisible: boolean;
+  entityCountdownActive: boolean;
+  countdownTimeRemaining: number;
+  resurrectionPoints: number;
+  gameOverActive: boolean;
+}
+```
+
+---
+
 ## Layout and Spacing
 
 **Spacing System:** Consistent scale applied across all UI elements  
@@ -317,10 +773,18 @@ All status messages use institutional, clinical language.
 - **Animation:** Framer Motion for UI, Three.js for Presence
 - **3D Rendering:** React Three Fiber (scoped ONLY to Presence component)
 - **Storage:** localStorage (no backend)
+- **Audio:** Web Audio API or HTML5 Audio for sound effects (footsteps, heartbeat)
 
 ### Performance Strategy
 
 **Critical:** Keep the main app in performant flat CSS/DOM.
+
+**WebGL scope:** Only the Presence component uses React Three Fiber.
+
+**Ghost Rendering:**
+- Lost Soul ghosts: CSS transforms + requestAnimationFrame (not heavy 3D renders)
+- Ambient ghosts: Simple CSS animations
+- Both use lightweight sprite approach, not complex geometry
 
 **WebGL scope:** Only the Presence component uses React Three Fiber. This keeps:
 1. The rest of the app fast and responsive
